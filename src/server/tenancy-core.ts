@@ -1,5 +1,5 @@
 // Pure tenancy rules (no I/O, no framework imports): unit-testable in plain Node.
-import { ForbiddenError } from "./errors.ts";
+import { ConflictError, ForbiddenError } from "./errors.ts";
 
 export type HouseholdRole = "owner" | "admin" | "member";
 
@@ -59,4 +59,28 @@ export function serializeHouseholdCookie(householdId: string, secure: boolean): 
     "SameSite=Lax",
     ...(secure ? ["Secure"] : []),
   ].join("; ");
+}
+
+/** Throws unless `actor` may remove `target` (or leave, when they are the same person). */
+export function assertCanRemoveMember(a: {
+  actorId: string; actorRole: HouseholdRole; targetId: string; targetRole: HouseholdRole; ownerCount: number;
+}): void {
+  const self = a.actorId === a.targetId;
+  if (a.targetRole === "owner" && a.ownerCount <= 1) {
+    throw new ConflictError("A household needs at least one owner. Transfer ownership first.");
+  }
+  if (self) return; // anyone may leave (last-owner case handled above)
+  if (a.actorRole === "owner") return;
+  if (a.actorRole === "admin" && a.targetRole === "member") return;
+  throw new ForbiddenError();
+}
+
+/** Only owners change roles; the last owner can never be demoted. */
+export function assertCanChangeRole(a: {
+  actorRole: HouseholdRole; targetRole: HouseholdRole; newRole: HouseholdRole; ownerCount: number;
+}): void {
+  if (a.actorRole !== "owner") throw new ForbiddenError();
+  if (a.targetRole === "owner" && a.newRole !== "owner" && a.ownerCount <= 1) {
+    throw new ConflictError("A household needs at least one owner. Promote someone else first.");
+  }
 }

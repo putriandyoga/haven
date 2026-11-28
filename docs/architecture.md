@@ -34,6 +34,36 @@ Pure logic lives in `*-core.ts` files with no framework imports so it can be tes
   (FK 23503) is reported as `blocked`, never forced.
 - Adding a feature table: add it to the purge registry, otherwise its trash is never purged (a test covers ordering).
 
+## Identity and household tables
+
+Neon Auth owns email and password. Our tables reference its user id as plain `text` (no FK into the
+auth schema, which Neon manages).
+
+| Table | Purpose |
+| --- | --- |
+| `profiles` | `id` = auth user id, `display_name`, `avatar_url`. Created lazily on first `GET /me/profile`. |
+| `households` | name, created_by, soft delete. |
+| `household_members` | PK (household_id, user_id), `role` owner/admin/member, `joined_at`. |
+| `household_invites` | SHA-256 `invite_token_hash` (unique), role granted, `expires_at` (7 days), `accepted_at/by`, `revoked_at`. |
+| `user_settings` | theme (system/light/dark), language (en/id), date_format, notifications_enabled. Created lazily. |
+
+## Endpoints
+
+| Method + path | Who |
+| --- | --- |
+| `GET /me`, `GET/PATCH /me/profile`, `GET/PATCH /me/settings` | signed in |
+| `GET/POST /households` | signed in (creator becomes owner) |
+| `GET/PATCH/DELETE /households/{id}` | member / admin (rename) / owner (soft delete) |
+| `PUT /households/active` | member |
+| `GET /households/{id}/members` | member |
+| `PATCH/DELETE /households/{id}/members/{userId}` | owner (role) / admin+ (remove), anyone may leave |
+| `GET/POST /households/{id}/invites`, `DELETE .../{inviteId}` | admin+ |
+| `POST /invitations/accept` `{ token }` | signed in |
+| `POST /households/{id}/purge-deleted` | owner |
+
+Rules (tested in `tenancy-core.test.ts`): a household always keeps at least one owner; admins can only remove
+members; the invite token is returned once at creation and never stored in plain text.
+
 ## REST API (`/api/v1`)
 
 Envelope (all responses, including errors):
