@@ -64,6 +64,27 @@ auth schema, which Neon manages).
 Rules (tested in `tenancy-core.test.ts`): a household always keeps at least one owner; admins can only remove
 members; the invite token is returned once at creation and never stored in plain text.
 
+## Finance module (`src/features/finance`)
+
+Tables (`finance_` prefix, public schema): `accounts`, `pockets`, `categories`, `transactions`, `transfers`, `tags`,
+`transaction_tags`, `goals`, `goal_contributions`. Design decisions:
+
+- **Accounts hold money, pockets are budgets.** A transaction hits one account and optionally one pocket.
+- **Balances are derived, never stored**: opening balance + income - expense + transfers in - transfers out
+  (`accountBalance` in `server/queries.ts`). A stored balance drifts the first time a write half-fails.
+- **Money is `numeric(15,2)` carried as a string.** Transactions store a positive amount; `type` is the direction.
+- **Transfers are their own table**, not income plus expense, so they never distort totals.
+- **Ownership is checked in code** (`require*` helpers): a foreign key proves a row exists, not that it belongs to
+  this household. Hardening option later: composite FKs on (household_id, id).
+- **In-use rows are not deletable**: an account/pocket/category with transactions answers 409 (archive accounts instead).
+- Currency is per account; totals are always grouped per currency; transfers require equal currencies.
+- Left out on purpose until needed: recurring transactions (needs a scheduler), transaction audit logs,
+  cached monthly summaries (derivable, so they would only go stale), category-level budgets.
+
+Endpoints (household scoped, `x-household-id` header or active-household cookie):
+`/finance/accounts`, `/pockets` (`?from&to` adds spent/remaining), `/categories`, `/transactions` (filters + pagination),
+`/transfers`, `/summary?from&to`; each with `/{id}` where it makes sense. Goals and tags have tables but no routes yet.
+
 ## REST API (`/api/v1`)
 
 Envelope (all responses, including errors):
