@@ -1,4 +1,4 @@
-import { boolean, index, integer, pgEnum, pgTable, primaryKey, serial, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, pgEnum, pgTable, primaryKey, serial, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
 import { baseColumns } from "./columns";
 
 export const notes = pgTable("notes", {
@@ -50,7 +50,7 @@ export const householdMembers = pgTable(
       .references(() => households.id, { onDelete: "cascade" }),
     userId: text("user_id").notNull(),
     role: householdRole("role").default("member").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [primaryKey({ columns: [t.householdId, t.userId] }), index("household_members_user_idx").on(t.userId)],
 );
@@ -66,4 +66,50 @@ export const householdOwned = () => ({
     .notNull()
     .references(() => households.id, { onDelete: "restrict" }),
   createdBy: text("created_by").notNull(),
+});
+
+/**
+ * App-level profile for a Neon Auth user. `id` is the auth user's id (text, no foreign key: the auth
+ * schema is managed by Neon and must not be coupled to ours). Email and password stay in Neon Auth.
+ */
+export const profiles = pgTable("profiles", {
+  id: text("id").primaryKey(),
+  displayName: varchar("display_name", { length: 120 }).notNull(),
+  avatarUrl: text("avatar_url"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull()
+    .$onUpdate(() => new Date()),
+});
+
+/** Only the SHA-256 hash of an invite token is stored; the raw token exists once, in the creation response. */
+export const householdInvites = pgTable(
+  "household_invites",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    householdId: uuid("household_id")
+      .notNull()
+      .references(() => households.id, { onDelete: "cascade" }),
+    inviteTokenHash: text("invite_token_hash").notNull().unique(),
+    /** Role the invitee receives. Never "owner": ownership is transferred explicitly. */
+    role: householdRole("role").default("member").notNull(),
+    invitedBy: text("invited_by").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    acceptedBy: text("accepted_by"),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("household_invites_household_idx").on(t.householdId)],
+);
+
+export const themePreference = pgEnum("theme_preference", ["system", "light", "dark"]);
+
+export const userSettings = pgTable("user_settings", {
+  userId: text("user_id").primaryKey(),
+  theme: themePreference("theme").default("system").notNull(),
+  language: varchar("language", { length: 10 }).default("en").notNull(),
+  dateFormat: varchar("date_format", { length: 30 }),
+  notificationsEnabled: boolean("notifications_enabled").default(true).notNull(),
 });

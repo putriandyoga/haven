@@ -20,7 +20,7 @@ export async function listMemberships(userId: string) {
       householdId: householdMembers.householdId,
       role: householdMembers.role,
       name: households.name,
-      joinedAt: householdMembers.createdAt,
+      joinedAt: householdMembers.joinedAt,
     })
     .from(householdMembers)
     .innerJoin(
@@ -28,7 +28,7 @@ export async function listMemberships(userId: string) {
       and(eq(households.id, householdMembers.householdId), isNull(households.deletedAt)),
     )
     .where(eq(householdMembers.userId, userId))
-    .orderBy(asc(householdMembers.createdAt));
+    .orderBy(asc(householdMembers.joinedAt));
 }
 
 /** Resolves the active household for a user. Throws NoHouseholdError if they have none. */

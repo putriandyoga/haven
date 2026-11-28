@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isUuid, pickHousehold, readCookie, roleAtLeast, serializeHouseholdCookie } from "./tenancy-core.ts";
+import { isUuid, pickHousehold, readCookie, roleAtLeast, serializeHouseholdCookie, assertCanRemoveMember, assertCanChangeRole } from "./tenancy-core.ts";
 import { ForbiddenError } from "./errors.ts";
 
 const A = "11111111-1111-4111-8111-111111111111";
@@ -50,4 +50,22 @@ test("household cookie is HttpOnly + SameSite and round-trips through readCookie
   assert.ok(c.includes("HttpOnly") && c.includes("SameSite=Lax") && c.includes("Secure") && c.includes("Path=/"));
   assert.ok(!serializeHouseholdCookie(A, false).includes("Secure"));
   assert.equal(readCookie(c.split(";")[0], "haven_household"), A);
+});
+
+test("member removal rules: last owner is protected, admins only remove members, anyone can leave", () => {
+  const base = { actorId: "a", targetId: "b", ownerCount: 1 } as const;
+  assert.throws(() => assertCanRemoveMember({ ...base, actorRole: "owner", targetRole: "owner", targetId: "a" }), /at least one owner/);
+  assert.doesNotThrow(() => assertCanRemoveMember({ ...base, ownerCount: 2, actorRole: "owner", targetRole: "owner", targetId: "a" }));
+  assert.doesNotThrow(() => assertCanRemoveMember({ ...base, actorRole: "owner", targetRole: "admin" }));
+  assert.doesNotThrow(() => assertCanRemoveMember({ ...base, actorRole: "admin", targetRole: "member" }));
+  assert.throws(() => assertCanRemoveMember({ ...base, actorRole: "admin", targetRole: "admin" }), /permission/);
+  assert.throws(() => assertCanRemoveMember({ ...base, actorRole: "member", targetRole: "member" }), /permission/);
+  assert.doesNotThrow(() => assertCanRemoveMember({ ...base, actorRole: "member", targetRole: "member", targetId: "a" }));
+});
+
+test("role changes: owner only, never demote the last owner", () => {
+  assert.throws(() => assertCanChangeRole({ actorRole: "admin", targetRole: "member", newRole: "admin", ownerCount: 1 }), /permission/);
+  assert.throws(() => assertCanChangeRole({ actorRole: "owner", targetRole: "owner", newRole: "member", ownerCount: 1 }), /at least one owner/);
+  assert.doesNotThrow(() => assertCanChangeRole({ actorRole: "owner", targetRole: "owner", newRole: "member", ownerCount: 2 }));
+  assert.doesNotThrow(() => assertCanChangeRole({ actorRole: "owner", targetRole: "member", newRole: "owner", ownerCount: 1 }));
 });
