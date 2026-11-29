@@ -47,9 +47,9 @@ export const PATCH = defineRoute(
 
 export const DELETE = defineRoute(
   { name: "finance.transactions.delete", auth: "household", params: idParam },
-  async ({ household, user, params }) => {
+  async ({ household, params }) => {
     await one(household.householdId, params.id);
-    await db.update(t).set(softDeleteValues(user)).where(and(forHousehold(t, household.householdId), eq(t.id, params.id)));
+    await db.update(t).set(softDeleteValues(household)).where(and(forHousehold(t, household.householdId), eq(t.id, params.id)));
     return noContent();
   },
 );
