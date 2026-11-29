@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isHexColor, isIconSlug, isMoney, isPositiveMoney } from "./money-core";
+import { isHexColor, isIconSlug, isMoney, isNonZeroMoney, isPositiveMoney } from "./money-core";
 
 export const money = z.string().refine(isMoney, 'Use a decimal string such as "125000.50" (max 2 decimals)');
 export const positiveMoney = z.string().refine(isPositiveMoney, "Must be a decimal string greater than zero");
@@ -104,3 +104,28 @@ export const transferQuery = z.object({ ...pageQuery });
 export const rangeQuery = z
   .object({ from: isoDate, to: isoDate })
   .refine((v) => v.from < v.to, { message: "`from` must be before `to`", path: ["from"] });
+
+export const goalCreate = z.object({
+  name: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(500).nullable().optional(),
+  targetAmount: positiveMoney,
+  targetDate: z.iso.date().nullable().optional(),
+  accountId: id.nullable().optional(),
+  color: color.nullable().optional(),
+  iconSlug: iconSlug.nullable().optional(),
+});
+export const goalUpdate = nonEmpty({
+  name: z.string().trim().min(1).max(80),
+  description: z.string().trim().max(500).nullable(),
+  targetAmount: positiveMoney,
+  targetDate: z.iso.date().nullable(),
+  accountId: id.nullable(),
+  color: color.nullable(),
+  iconSlug: iconSlug.nullable(),
+});
+export const contributionCreate = z.object({
+  amount: z.string().refine(isNonZeroMoney, "Non-zero decimal string; negative means a withdrawal"),
+  note: z.string().trim().max(300).nullable().optional(),
+  contributedAt: isoDate.optional(),
+});
+export const contributionParams = z.object({ id, contributionId: id });

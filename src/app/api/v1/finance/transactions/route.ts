@@ -6,7 +6,7 @@ import { transactionCreate, transactionQuery } from "@/features/finance/validati
 import { created, defineRoute, paginated } from "@/server/route";
 import { forHousehold } from "@/server/soft-delete";
 
-export const txColumns = {
+const txColumns = {
   id: t.id, type: t.type, status: t.status, amount: t.amount, description: t.description, occurredAt: t.occurredAt,
   accountId: t.accountId, accountName: a.name, categoryId: t.categoryId, categoryName: c.name,
   pocketId: t.pocketId, pocketName: p.name, createdBy: t.createdBy,

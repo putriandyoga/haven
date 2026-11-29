@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { asc } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { financeCategories as c } from "@/features/finance/schema";
 import { requireCategory } from "@/features/finance/server/queries";
@@ -8,7 +8,6 @@ import { ConflictError, ValidationError } from "@/server/errors";
 import { isUniqueViolation } from "@/server/db-errors";
 import { created, defineRoute } from "@/server/route";
 import { forHousehold } from "@/server/soft-delete";
-import { and, eq } from "drizzle-orm";
 
 const cols = { id: c.id, name: c.name, type: c.type, parentId: c.parentId, color: c.color, iconSlug: c.iconSlug };
 

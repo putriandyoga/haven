@@ -17,8 +17,9 @@ import {
   varchar,
   date,
 } from "drizzle-orm/pg-core";
-import { activeOnly, baseColumns } from "@/db/columns";
-import { householdOwned } from "@/db/schema";
+// Relative imports on purpose: drizzle-kit loads this file itself and does not resolve the "@/" alias.
+import { activeOnly, baseColumns } from "../../db/columns";
+import { householdOwned } from "../../db/schema";
 
 /**
  * Finance tables. Conventions (see docs/architecture.md):
@@ -186,8 +187,8 @@ export const financeGoals = pgTable(
     targetDate: date("target_date"),
     color: varchar("color", { length: 7 }),
     iconSlug: varchar("icon_slug", { length: 40 }),
-    /** Set when reached, so "completed" is a fact with a date, not a flag that can disagree with the sums. */
-    completedAt: timestamp("completed_at", { withTimezone: true }),
+    /** Where the saved money physically lives (informational; contributions never move money). */
+    accountId: uuid("account_id").references(() => financeAccounts.id),
   },
   (t) => [
     uniqueIndex("finance_goals_household_name_uq").on(t.householdId, t.name).where(activeOnly(t)),

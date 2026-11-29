@@ -6,6 +6,8 @@ import { forHousehold } from "@/server/soft-delete";
 import {
   financeAccounts,
   financeCategories,
+  financeGoalContributions as gc,
+  financeGoals,
   financePockets,
   financeTransactions as tx,
   financeTransfers as tr,
@@ -118,3 +120,25 @@ export async function assertCategoryUnused(householdId: string, id: string) {
   }
 }
 
+
+/* ---- savings goals: progress is derived from contributions, never stored ---- */
+
+export const goalSaved = sql<string>`coalesce((
+  select sum(${gc.amount}) from ${gc}
+  where ${gc.goalId} = ${financeGoals.id} and ${gc.deletedAt} is null
+), 0)`;
+
+export async function requireGoal(householdId: string, id: string) {
+  const [row] = await db
+    .select()
+    .from(financeGoals)
+    .where(and(forHousehold(financeGoals, householdId), eq(financeGoals.id, id)))
+    .limit(1);
+  if (!row) throw new NotFoundError("Goal not found");
+  return row;
+}
+
+export async function savedFor(goalId: string): Promise<string> {
+  const [r] = await db.select({ saved: goalSaved }).from(financeGoals).where(eq(financeGoals.id, goalId));
+  return r?.saved ?? "0";
+}

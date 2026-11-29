@@ -83,7 +83,13 @@ Tables (`finance_` prefix, public schema): `accounts`, `pockets`, `categories`, 
 
 Endpoints (household scoped, `x-household-id` header or active-household cookie):
 `/finance/accounts`, `/pockets` (`?from&to` adds spent/remaining), `/categories`, `/transactions` (filters + pagination),
-`/transfers`, `/summary?from&to`; each with `/{id}` where it makes sense. Goals and tags have tables but no routes yet.
+`/transfers`, `/summary?from&to`; each with `/{id}` where it makes sense. Tags have a table but no routes yet.
+
+**Savings = goals, not "a pocket tagged saving".** A pocket is a monthly spending budget (resets every month); a goal
+is a cumulative target with no reset (target amount, date, progress). Mixing them forces every query to special-case
+one kind. A goal's `saved` is the sum of its contributions (negative = withdrawal, never below zero); `remaining` and
+`isCompleted` are derived in SQL. Contributions are tracking only: moving the real money between accounts is a normal
+transfer. `/finance/goals`, `/goals/{id}`, `/goals/{id}/contributions`, `/goals/{id}/contributions/{contributionId}`.
 
 ## REST API (`/api/v1`)
 
