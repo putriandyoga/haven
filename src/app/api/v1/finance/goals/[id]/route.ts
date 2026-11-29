@@ -43,11 +43,11 @@ export const PATCH = defineRoute(
 /** Soft deletes the goal and its contributions together (one atomic batch). */
 export const DELETE = defineRoute(
   { name: "finance.goals.delete", auth: "household", params: idParam },
-  async ({ household, user, params }) => {
+  async ({ household, params }) => {
     await requireGoal(household.householdId, params.id);
     await db.batch([
-      db.update(gc).set(softDeleteValues(user)).where(and(forHousehold(gc, household.householdId), eq(gc.goalId, params.id))),
-      db.update(g).set(softDeleteValues(user)).where(and(forHousehold(g, household.householdId), eq(g.id, params.id))),
+      db.update(gc).set(softDeleteValues(household)).where(and(forHousehold(gc, household.householdId), eq(gc.goalId, params.id))),
+      db.update(g).set(softDeleteValues(household)).where(and(forHousehold(g, household.householdId), eq(g.id, params.id))),
     ]);
     return noContent();
   },

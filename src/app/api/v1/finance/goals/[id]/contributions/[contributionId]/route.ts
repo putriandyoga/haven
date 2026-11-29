@@ -8,10 +8,10 @@ import { forHousehold, softDeleteValues } from "@/server/soft-delete";
 
 export const DELETE = defineRoute(
   { name: "finance.goals.contributions.delete", auth: "household", params: contributionParams },
-  async ({ household, user, params }) => {
+  async ({ household, params }) => {
     const rows = await db
       .update(gc)
-      .set(softDeleteValues(user))
+      .set(softDeleteValues(household))
       .where(and(forHousehold(gc, household.householdId), eq(gc.goalId, params.id), eq(gc.id, params.contributionId)))
       .returning({ id: gc.id });
     if (!rows.length) throw new NotFoundError("Contribution not found");

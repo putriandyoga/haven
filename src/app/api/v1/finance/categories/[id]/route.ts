@@ -42,10 +42,10 @@ export const PATCH = defineRoute(
 
 export const DELETE = defineRoute(
   { name: "finance.categories.delete", auth: "household", params: idParam },
-  async ({ household, user, params }) => {
+  async ({ household, params }) => {
     await requireCategory(household.householdId, params.id);
     await assertCategoryUnused(household.householdId, params.id);
-    await db.update(c).set(softDeleteValues(user)).where(and(forHousehold(c, household.householdId), eq(c.id, params.id)));
+    await db.update(c).set(softDeleteValues(household)).where(and(forHousehold(c, household.householdId), eq(c.id, params.id)));
     return noContent();
   },
 );

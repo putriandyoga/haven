@@ -36,10 +36,10 @@ export const PATCH = defineRoute(
 
 export const DELETE = defineRoute(
   { name: "finance.pockets.delete", auth: "household", params: idParam },
-  async ({ household, user, params }) => {
+  async ({ household, params }) => {
     await requirePocket(household.householdId, params.id);
     await assertPocketUnused(household.householdId, params.id);
-    await db.update(p).set(softDeleteValues(user)).where(and(forHousehold(p, household.householdId), eq(p.id, params.id)));
+    await db.update(p).set(softDeleteValues(household)).where(and(forHousehold(p, household.householdId), eq(p.id, params.id)));
     return noContent();
   },
 );
