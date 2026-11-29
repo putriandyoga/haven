@@ -12,6 +12,9 @@ import {
   financeTransactions,
   financeTransfers,
 } from "@/features/finance/schema";
+import { beautyProducts, beautyStores, beautyWishlist } from "@/features/beauty/schema";
+import { foodLogs, foodPlaces, foodRecipes } from "@/features/food/schema";
+import { lifeBuyItems, lifeEvents, lifeMemories, lifeNotes, lifeTasks } from "@/features/life/schema";
 import { ForbiddenError } from "./errors";
 import { runPurge, type PurgeEntry, type PurgeReport } from "./purge-core";
 import { roleAtLeast } from "./tenancy-core";
@@ -35,6 +38,18 @@ export const softDeletableTables: PurgeEntry<SoftDeletableTable>[] = [
   { name: "finance_pockets", table: financePockets },
   { name: "finance_categories", table: financeCategories },
   { name: "finance_accounts", table: financeAccounts },
+  // beauty / food / life (rows referencing stores and places come before them)
+  { name: "beauty_products", table: beautyProducts },
+  { name: "beauty_wishlist", table: beautyWishlist },
+  { name: "beauty_stores", table: beautyStores },
+  { name: "food_logs", table: foodLogs },
+  { name: "food_places", table: foodPlaces },
+  { name: "food_recipes", table: foodRecipes }, // ingredients cascade with their recipe
+  { name: "life_tasks", table: lifeTasks },
+  { name: "life_buy_items", table: lifeBuyItems },
+  { name: "life_events", table: lifeEvents },
+  { name: "life_notes", table: lifeNotes },
+  { name: "life_memories", table: lifeMemories },
 ];
 
 /**
