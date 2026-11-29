@@ -60,7 +60,7 @@ export function defineCrud<
   U extends z.ZodType,
   Q extends z.ZodType | undefined = undefined,
 >(cfg: CrudConfig<T, C, U, Q>) {
-  const { table } = cfg;
+  const table: CrudTable = cfg.table; // widened on purpose: Drizzle's conditional types do not resolve on a generic T
   const idParam = z.object({ id: z.uuid() });
   const sizeOf = (q: unknown) => q as { page: number; size: number };
 
