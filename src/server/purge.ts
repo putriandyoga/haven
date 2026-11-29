@@ -2,6 +2,16 @@ import "server-only";
 import { and, eq, isNotNull, lt, type SQL } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { db } from "@/db";
+import {
+  financeAccounts,
+  financeCategories,
+  financeGoalContributions,
+  financeGoals,
+  financePockets,
+  financeTags,
+  financeTransactions,
+  financeTransfers,
+} from "@/features/finance/schema";
 import { ForbiddenError } from "./errors";
 import { runPurge, type PurgeEntry, type PurgeReport } from "./purge-core";
 import { roleAtLeast } from "./tenancy-core";
@@ -15,7 +25,17 @@ type SoftDeletableTable = PgTable & { id: AnyPgColumn; householdId: AnyPgColumn;
  *   import { items } from "@/features/items/schema";
  *   { name: "items", table: items },
  */
-export const softDeletableTables: PurgeEntry<SoftDeletableTable>[] = [];
+export const softDeletableTables: PurgeEntry<SoftDeletableTable>[] = [
+  // finance: rows that reference others first
+  { name: "finance_goal_contributions", table: financeGoalContributions },
+  { name: "finance_transactions", table: financeTransactions },
+  { name: "finance_transfers", table: financeTransfers },
+  { name: "finance_goals", table: financeGoals },
+  { name: "finance_tags", table: financeTags },
+  { name: "finance_pockets", table: financePockets },
+  { name: "finance_categories", table: financeCategories },
+  { name: "finance_accounts", table: financeAccounts },
+];
 
 /**
  * Permanently deletes everything this household has soft deleted. Owner only: it is irreversible.
