@@ -91,6 +91,27 @@ one kind. A goal's `saved` is the sum of its contributions (negative = withdrawa
 `isCompleted` are derived in SQL. Contributions are tracking only: moving the real money between accounts is a normal
 transfer. `/finance/goals`, `/goals/{id}`, `/goals/{id}/contributions`, `/goals/{id}/contributions/{contributionId}`.
 
+## Beauty, Food and Life modules
+
+One CRUD factory (`src/server/crud.ts`, `defineCrud`) generates list/create/get/update/soft-delete routes for a
+household-owned table; resources with real rules (actions, multi-table writes) have hand-written routes beside it.
+All lists accept the household header/cookie, are capped at 500 rows or paginated, and return derived fields from SQL.
+
+| Module | Resource (`/api/v1/...`) | Notes |
+| --- | --- | --- |
+| Beauty | `beauty/products` (+ `/{id}/use`, `/{id}/refill`) | `status` (in_use / low_stock / backup_ready) and `paoExpiresOn` derived; "use" is one atomic UPDATE |
+| | `beauty/wishlist` (+ `/{id}/move-to-shelf`) | move claims the wish atomically, then creates the product |
+| | `beauty/stores`, `beauty/categories` | store product counts derived; categories = counts from the shelf |
+| Food | `food/logs` (paginated, filters) | rating 1-5, `eatenOn` is the client's local date |
+| | `food/places` (+ `/{id}/visit`) | visit flips to visited and writes a log entry; double tap is safe |
+| | `food/recipes` (+ `/{id}/send-to-buy-list`) | ingredients replaced atomically; send skips unchecked duplicates |
+| Life | `life/tasks` | `done` <-> completedAt/By; `assignedTo` must be a member, null = both |
+| | `life/buy-items` (+ `/summary`, `/clear-checked`) | estimated total of unchecked items summed in SQL |
+| | `life/events` (`?from&to`), `life/notes`, `life/memories` | memories take an https `coverUrl`; photo upload needs object storage (not set up) |
+
+Conventions enforced by `src/server/conventions.test.ts`: route files export only HTTP handlers, every soft-deletable
+feature table is in the purge registry, and schema files used by drizzle-kit use relative imports.
+
 ## REST API (`/api/v1`)
 
 Envelope (all responses, including errors):

@@ -1,7 +1,7 @@
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { financeGoalContributions as gc } from "@/features/finance/schema";
-import { toCents } from "@/features/finance/money-core";
+import { toCents } from "@/server/money-core";
 import { requireGoal, savedFor } from "@/features/finance/server/queries";
 import { contributionCreate, idParam } from "@/features/finance/validation";
 import { ValidationError } from "@/server/errors";

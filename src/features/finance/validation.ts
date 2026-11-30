@@ -1,20 +1,19 @@
 import { z } from "zod";
-import { isHexColor, isIconSlug, isMoney, isNonZeroMoney, isPositiveMoney } from "./money-core";
 
-export const money = z.string().refine(isMoney, 'Use a decimal string such as "125000.50" (max 2 decimals)');
-export const positiveMoney = z.string().refine(isPositiveMoney, "Must be a decimal string greater than zero");
-export const color = z.string().refine(isHexColor, "Use a hex color such as #4A6B53");
-export const iconSlug = z.string().refine(isIconSlug, "Use lowercase letters, digits and dashes");
-export const isoDate = z.iso.datetime({ offset: true }).transform((s) => new Date(s));
-export const id = z.uuid();
-export const idParam = z.object({ id });
-export const nonEmpty = <T extends z.ZodRawShape>(shape: T) =>
-  z.object(shape).partial().refine((v) => Object.keys(v).length > 0, "Send at least one field");
+import {
+  color,
+  iconSlug,
+  id,
+  idParam,
+  isoDate,
+  money,
+  nonEmpty,
+  nonZeroMoney,
+  pageQuery,
+  positiveMoney,
+} from "@/server/validation";
 
-export const pageQuery = {
-  page: z.coerce.number().int().min(1).default(1),
-  size: z.coerce.number().int().min(1).max(100).default(20),
-};
+export { color, iconSlug, id, idParam, isoDate, money, nonEmpty, pageQuery, positiveMoney };
 
 export const accountCreate = z.object({
   name: z.string().trim().min(1).max(80),
@@ -124,7 +123,7 @@ export const goalUpdate = nonEmpty({
   iconSlug: iconSlug.nullable(),
 });
 export const contributionCreate = z.object({
-  amount: z.string().refine(isNonZeroMoney, "Non-zero decimal string; negative means a withdrawal"),
+  amount: nonZeroMoney,
   note: z.string().trim().max(300).nullable().optional(),
   contributedAt: isoDate.optional(),
 });

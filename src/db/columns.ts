@@ -1,5 +1,5 @@
 import { sql, type SQL } from "drizzle-orm";
-import { text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { numeric, text, timestamp, uuid, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 /**
  * Columns every domain table gets: UUID id, timestamps, and soft-delete bookkeeping.
@@ -27,3 +27,6 @@ export const baseColumns = () => ({
  * with a duplicate-key error caused by data the user believes is gone.
  */
 export const activeOnly = (t: { deletedAt: AnyPgColumn }): SQL => sql`${t.deletedAt} IS NULL`;
+
+/** numeric(15,2) money column. Carried as a decimal STRING end to end, never a JS float. */
+export const money = (name: string) => numeric(name, { precision: 15, scale: 2 });
